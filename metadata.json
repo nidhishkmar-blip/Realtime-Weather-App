@@ -1,0 +1,6 @@
+{
+  "name": "Atmosphere — Weather Application",
+  "description": "Live weather forecast application built with React, Material UI, and real-time weather REST API integration featuring dynamic condition visuals, Celsius/Fahrenheit conversion, and instant city search.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
