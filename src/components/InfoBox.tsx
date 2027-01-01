@@ -4,10 +4,12 @@ import WbSunnyIcon from '@mui/icons-material/WbSunny';
 import AcUnitIcon from '@mui/icons-material/AcUnit';
 import ThunderstormIcon from '@mui/icons-material/Thunderstorm';
 import CloudIcon from '@mui/icons-material/Cloud';
+import GrainIcon from '@mui/icons-material/Grain';
 import {
   formatTemp,
   formatTempWithUnit,
   getWeatherTier,
+  type DailyForecast,
   type TempUnit,
   type WeatherData,
   type WeatherTier,
@@ -62,6 +64,23 @@ function TierIcon({tier}: {tier: WeatherTier}) {
   return <CloudIcon sx={iconSx} />;
 }
 
+function ForecastDayIcon({conditionMain}: {conditionMain: string}) {
+  const main = conditionMain.toLowerCase();
+  if (main.includes('thunderstorm')) {
+    return <ThunderstormIcon sx={{fontSize: 22, color: '#334155'}} />;
+  }
+  if (main.includes('snow')) {
+    return <AcUnitIcon sx={{fontSize: 22, color: '#0284c7'}} />;
+  }
+  if (main.includes('rain') || main.includes('drizzle')) {
+    return <GrainIcon sx={{fontSize: 22, color: '#0369a1'}} />;
+  }
+  if (main.includes('clear')) {
+    return <WbSunnyIcon sx={{fontSize: 22, color: '#d97706'}} />;
+  }
+  return <CloudIcon sx={{fontSize: 22, color: '#64748b'}} />;
+}
+
 function getTempTone(celsius: number): {color: string; descriptor: string} {
   if (celsius > 30) {
     return {color: '#dc2626', descriptor: 'High heat'};
@@ -78,6 +97,167 @@ function getTempTone(celsius: number): {color: string; descriptor: string} {
 function formatCoordinate(value: number, posLabel: string, negLabel: string): string {
   const abs = Math.abs(value).toFixed(2);
   return `${abs}° ${value >= 0 ? posLabel : negLabel}`;
+}
+
+function formatForecastDate(isoDate: string, index: number): {weekday: string; shortDate: string} {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (!year || !month || !day) {
+    return {weekday: `Day ${index + 1}`, shortDate: ''};
+  }
+  const dateObj = new Date(Date.UTC(year, month - 1, day));
+  const weekday =
+    index === 0
+      ? 'Tomorrow'
+      : dateObj.toLocaleDateString('en-US', {weekday: 'short', timeZone: 'UTC'});
+  const shortDate = dateObj.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  return {weekday, shortDate};
+}
+
+function WeeklyForecast({
+  days,
+  unit,
+}: {
+  days: DailyForecast[];
+  unit: TempUnit;
+}) {
+  if (days.length === 0) return null;
+
+  const weekMin = Math.min(...days.map((d) => d.tempMin));
+  const weekMax = Math.max(...days.map((d) => d.tempMax));
+  const span = Math.max(weekMax - weekMin, 1);
+
+  return (
+    <Box
+      className="border-t border-slate-200 px-6 sm:px-8 py-6 bg-white"
+      aria-label="7-day weather forecast"
+    >
+      <Box className="flex items-baseline justify-between gap-4 mb-5">
+        <Typography
+          component="h3"
+          sx={{
+            fontSize: '0.9375rem',
+            fontWeight: 600,
+            color: '#0f172a',
+          }}
+        >
+          Next 7 days
+        </Typography>
+        <Typography
+          variant="caption"
+          sx={{
+            color: 'text.secondary',
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.75rem',
+          }}
+          className="tabular-nums"
+        >
+          Range {formatTemp(weekMin, unit)} – {formatTemp(weekMax, unit)}
+        </Typography>
+      </Box>
+
+      <Box className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-y-5 gap-x-4">
+        {days.map((day, idx) => {
+          const {weekday, shortDate} = formatForecastDate(day.date, idx);
+          const leftPct = ((day.tempMin - weekMin) / span) * 100;
+          const widthPct = Math.max(((day.tempMax - day.tempMin) / span) * 100, 12);
+          const barColor =
+            day.tempMax > 30 ? '#dc2626' : day.tempMin <= 0 ? '#1d4ed8' : '#0369a1';
+          const capitalized =
+            day.weather.charAt(0).toUpperCase() + day.weather.slice(1);
+
+          return (
+            <Box
+              key={day.date}
+              className="flex flex-col justify-between min-w-0 lg:pr-4 lg:border-r lg:border-slate-100 lg:last:border-r-0 lg:last:pr-0"
+            >
+              <Box className="flex items-start justify-between gap-2 mb-3">
+                <Box className="min-w-0">
+                  <Typography
+                    sx={{
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      color: '#0f172a',
+                      lineHeight: 1.2,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {weekday}
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontSize: '0.75rem',
+                      color: '#64748b',
+                      mt: 0.25,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {shortDate}
+                  </Typography>
+                </Box>
+                <ForecastDayIcon conditionMain={day.conditionMain} />
+              </Box>
+
+              <Box className="mb-3 min-w-0">
+                <Typography
+                  sx={{
+                    fontSize: '0.75rem',
+                    color: '#475569',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title={capitalized}
+                >
+                  {capitalized}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '0.75rem',
+                    color: day.precipChance >= 30 ? '#0369a1' : '#94a3b8',
+                    fontFamily: 'var(--font-mono)',
+                    mt: 0.25,
+                    minHeight: '18px',
+                  }}
+                  className="tabular-nums"
+                >
+                  {day.precipChance > 0 ? `${day.precipChance}% rain` : 'Dry'}
+                </Typography>
+              </Box>
+
+              <Box>
+                <Box className="relative h-1.5 w-full rounded-full bg-slate-100 overflow-hidden mb-2">
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: `${leftPct}%`,
+                      width: `${Math.min(widthPct, 100 - leftPct)}%`,
+                      borderRadius: '9999px',
+                      backgroundColor: barColor,
+                    }}
+                  />
+                </Box>
+                <Box
+                  className="flex items-baseline justify-between gap-2 tabular-nums"
+                  sx={{fontFamily: 'var(--font-mono)', fontSize: '0.8125rem'}}
+                >
+                  <span className="text-slate-500">{formatTemp(day.tempMin, unit)}</span>
+                  <span className="font-semibold text-slate-900">
+                    {formatTemp(day.tempMax, unit)}
+                  </span>
+                </Box>
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
+    </Box>
+  );
 }
 
 export default function InfoBox({info, unit, isLoading}: InfoBoxProps) {
@@ -113,6 +293,14 @@ export default function InfoBox({info, unit, isLoading}: InfoBoxProps) {
             </Box>
           </Box>
         </Box>
+        <Box className="border-t border-slate-200 px-6 sm:px-8 py-6">
+          <Skeleton variant="text" width={120} height={22} sx={{mb: 2}} />
+          <Box className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
+            {Array.from({length: 7}).map((_, idx) => (
+              <Skeleton key={idx} variant="rectangular" height={96} sx={{borderRadius: 1}} />
+            ))}
+          </Box>
+        </Box>
       </Card>
     );
   }
@@ -146,7 +334,7 @@ export default function InfoBox({info, unit, isLoading}: InfoBoxProps) {
     >
       <Box className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
         <Box
-          className="lg:col-span-6 relative min-h-[280px] sm:min-h-[340px] lg:min-h-[410px]"
+          className="lg:col-span-6 relative min-h-[280px] sm:min-h-[340px] lg:min-h-[390px]"
           sx={{background: visual.fallbackGradient}}
         >
           {!imageFailed && (
@@ -382,6 +570,8 @@ export default function InfoBox({info, unit, isLoading}: InfoBoxProps) {
           </Box>
         </CardContent>
       </Box>
+
+      <WeeklyForecast days={info.dailyForecast ?? []} unit={unit} />
     </Card>
   );
 }

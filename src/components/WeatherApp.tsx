@@ -4,7 +4,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import SearchBox from './SearchBox';
 import InfoBox from './InfoBox';
 import {getWeatherInfo, WeatherApiError} from '../services/weatherApi';
-import type {TempUnit, WeatherData} from '../types/weather';
+import type {PlaceSuggestion, TempUnit, WeatherData} from '../types/weather';
 
 const QUICK_CITIES = ['London', 'New York', 'Tokyo', 'Mumbai', 'Reykjavik'];
 const DEFAULT_CITY = 'London';
@@ -72,6 +72,31 @@ export default function WeatherApp() {
 
       try {
         const result = await getWeatherInfo(city);
+        updateInfo(result);
+      } catch (err) {
+        const message =
+          err instanceof WeatherApiError
+            ? err.message
+            : 'Unable to retrieve weather data right now.';
+        setErrorMessage(message);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [updateInfo],
+  );
+
+  const handleSelectPlace = useCallback(
+    async (place: PlaceSuggestion) => {
+      setIsLoading(true);
+      setErrorMessage(null);
+
+      try {
+        const result = await getWeatherInfo(place.name, {
+          lat: place.latitude,
+          lon: place.longitude,
+          country: place.country,
+        });
         updateInfo(result);
       } catch (err) {
         const message =
@@ -212,7 +237,11 @@ export default function WeatherApp() {
         </Box>
 
         <Box className="mb-5">
-          <SearchBox onSearchCity={handleSearchCity} isLoading={isLoading} />
+          <SearchBox
+            onSearchCity={handleSearchCity}
+            onSelectPlace={handleSelectPlace}
+            isLoading={isLoading}
+          />
         </Box>
 
         {errorMessage && (
@@ -255,9 +284,15 @@ export default function WeatherApp() {
             variant="caption"
             sx={{color: 'text.secondary', whiteSpace: 'nowrap'}}
           >
-            {weatherInfo?.provider === 'openweathermap'
-              ? 'Source: OpenWeatherMap'
-              : 'Source: Live Open-Meteo API'}
+            Weather data by{' '}
+            <a
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-600 hover:text-sky-800 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 rounded"
+            >
+              Open-Meteo
+            </a>
           </Typography>
         </Box>
       </main>

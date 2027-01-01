@@ -2,6 +2,15 @@ export type TempUnit = 'C' | 'F';
 
 export type WeatherTier = 'frost' | 'storm' | 'warm' | 'cool';
 
+export interface DailyForecast {
+  date: string;
+  tempMin: number;
+  tempMax: number;
+  weather: string;
+  conditionMain: string;
+  precipChance: number;
+}
+
 export interface WeatherData {
   city: string;
   country: string;
@@ -18,6 +27,16 @@ export interface WeatherData {
   longitude: number;
   updatedAt: string;
   provider: 'openweathermap' | 'open-meteo';
+  dailyForecast: DailyForecast[];
+}
+
+export interface PlaceSuggestion {
+  id: string;
+  name: string;
+  region: string;
+  country: string;
+  latitude: number;
+  longitude: number;
 }
 
 export function formatTemp(celsius: number, unit: TempUnit): string {
