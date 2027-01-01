@@ -63,8 +63,8 @@ A live weather forecast application built with **React**, **TypeScript**, **Mate
 ### Installation
 
 ```bash
-git clone <your-repo-url>
-cd <your-repo-folder>
+git clone https://github.com/nidhishkmar-blip/Realtime-Weather-App.git
+cd Realtime-Weather-App
 npm install
 ```
 
